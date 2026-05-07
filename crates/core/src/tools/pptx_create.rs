@@ -119,23 +119,21 @@ fn parse_markdown_slides(content: &str) -> Vec<Slide> {
 
     for event in parser {
         match event {
-            Event::Start(Tag::Heading { level, .. }) => {
-                if level == pulldown_cmark::HeadingLevel::H1 {
-                    if let Some(s) = current.take() {
-                        slides.push(s);
-                    }
-                    text_buf.clear();
-                    in_heading = true;
+            Event::Start(Tag::Heading { level, .. })
+                if level == pulldown_cmark::HeadingLevel::H1 =>
+            {
+                if let Some(s) = current.take() {
+                    slides.push(s);
                 }
+                text_buf.clear();
+                in_heading = true;
             }
-            Event::End(TagEnd::Heading(level)) => {
-                if level == pulldown_cmark::HeadingLevel::H1 {
-                    current = Some(Slide {
-                        title: std::mem::take(&mut text_buf),
-                        bullets: Vec::new(),
-                    });
-                    in_heading = false;
-                }
+            Event::End(TagEnd::Heading(level)) if level == pulldown_cmark::HeadingLevel::H1 => {
+                current = Some(Slide {
+                    title: std::mem::take(&mut text_buf),
+                    bullets: Vec::new(),
+                });
+                in_heading = false;
             }
             Event::Start(Tag::Item) => {
                 in_item = true;
@@ -147,20 +145,14 @@ fn parse_markdown_slides(content: &str) -> Vec<Slide> {
                 }
                 in_item = false;
             }
-            Event::Text(s) => {
-                if in_heading || in_item {
-                    text_buf.push_str(&s);
-                }
+            Event::Text(s) if (in_heading || in_item) => {
+                text_buf.push_str(&s);
             }
-            Event::Code(s) => {
-                if in_heading || in_item {
-                    text_buf.push_str(&s);
-                }
+            Event::Code(s) if (in_heading || in_item) => {
+                text_buf.push_str(&s);
             }
-            Event::SoftBreak => {
-                if in_heading || in_item {
-                    text_buf.push(' ');
-                }
+            Event::SoftBreak if (in_heading || in_item) => {
+                text_buf.push(' ');
             }
             _ => {}
         }

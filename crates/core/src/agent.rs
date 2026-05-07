@@ -1340,7 +1340,7 @@ impl Agent {
                             // tool-level rejections); only the explicit
                             // approver Deny lands here.
                             if let Some(h) = &hooks {
-                                crate::hooks::fire_permission_denied(h, &name);
+                                crate::hooks::fire_permission_denied(h, name);
                             }
                             let denied = format!("denied by user: {name}");
                             result_blocks.push(ContentBlock::ToolResult {
@@ -1364,7 +1364,7 @@ impl Agent {
                     if let Some(h) = &hooks {
                         let input_str = serde_json::to_string(input)
                             .unwrap_or_else(|_| "<unserializable>".to_string());
-                        crate::hooks::fire_pre_tool_use(h, &name, &input_str);
+                        crate::hooks::fire_pre_tool_use(h, name, &input_str);
                     }
 
                     // ToolCallStart was yielded at parse time (see the
@@ -1414,7 +1414,7 @@ impl Agent {
                             crate::types::ToolResultContent::Text(s) => s.clone(),
                             crate::types::ToolResultContent::Blocks(_) => "<multimodal>".to_string(),
                         };
-                        crate::hooks::fire_post_tool_use(h, &name, &preview, is_error);
+                        crate::hooks::fire_post_tool_use(h, name, &preview, is_error);
                     }
                     result_blocks.push(ContentBlock::ToolResult {
                         tool_use_id: id.clone(),
@@ -1428,7 +1428,7 @@ impl Agent {
                     // errored tool call doesn't produce a widget. The
                     // fetch is best-effort — if it fails the user
                     // still sees the text result.
-                    let ui_resource = if matches!(tool_result, Ok(_)) {
+                    let ui_resource = if tool_result.is_ok() {
                         tool.fetch_ui_resource().await
                     } else {
                         None
